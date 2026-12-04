@@ -8,9 +8,9 @@ class KTAI_Credit_System {
     
     // 가격표
     public static $plans = array(
-        'trial' => array('name' => '맛보기', 'price' => 1000, 'credits' => 5),
-        'basic' => array('name' => '기본', 'price' => 3000, 'credits' => 30),
-        'pro' => array('name' => '실속', 'price' => 10000, 'credits' => 100)
+        'trial' => array('name' => '맛보기', 'price' => 15000, 'credits' => 10),
+        'basic' => array('name' => '기본', 'price' => 45000, 'credits' => 30),
+        'pro' => array('name' => '실속', 'price' => 75000, 'credits' => 50)
     );
     
     /**

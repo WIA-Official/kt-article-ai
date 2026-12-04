@@ -1,3 +1,8 @@
 *.log
 *.tmp
 .DS_Store
+
+# 2026-12-04 백업 사본·파이썬 캐시는 기록하지 않음
+*.bak*
+*.backup*
+__pycache__/

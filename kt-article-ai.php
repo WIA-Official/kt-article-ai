@@ -26,6 +26,10 @@ require_once KTAI_PLUGIN_DIR . 'includes/pattern-analyzer.php';
 require_once KTAI_PLUGIN_DIR . 'includes/ai-generator.php';
 require_once KTAI_PLUGIN_DIR . 'includes/admin-page.php';
 require_once KTAI_PLUGIN_DIR . 'includes/ajax-handler.php';
+require_once KTAI_PLUGIN_DIR . 'includes/card-dodo.php';   // 카드 결제 (Dodo Payments)
+require_once KTAI_PLUGIN_DIR . 'includes/publish-system.php';
+require_once KTAI_PLUGIN_DIR . 'includes/brand-awards-article.php';
+require_once KTAI_PLUGIN_DIR . 'includes/spot-article.php';
 
 // 플러그인 활성화 시
 function ktai_activate() {
@@ -67,6 +71,15 @@ function ktai_activate() {
 }
 register_activation_hook(__FILE__, 'ktai_activate');
 
+// 신규 가입자 자동 무료 9건 (= 3 크레딧 × 3건) 지급
+define('KTAI_SIGNUP_BONUS', 9);
+function ktai_grant_signup_bonus($user_id) {
+    if (KTAI_Credit_System::get_credits($user_id) > 0) return;
+    KTAI_Credit_System::add_credits($user_id, KTAI_SIGNUP_BONUS, 'signup_bonus');
+}
+add_action('user_register', 'ktai_grant_signup_bonus');
+add_action('wpmu_new_user', 'ktai_grant_signup_bonus');
+
 // 관리자 메뉴 추가
 function ktai_admin_menu() {
     add_menu_page(
@@ -76,7 +89,7 @@ function ktai_admin_menu() {
         'kt-article-ai',
         'ktai_admin_page',
         'dashicons-edit-page',
-        25
+        27
     );
     
     // 슈퍼 관리자만 볼 수 있는 크레딧 관리

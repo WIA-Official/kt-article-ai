@@ -61,7 +61,69 @@ jQuery(document).ready(function($) {
             }
         });
     }
+
+    // HWP 드롭존
+    var hwpzone = document.getElementById('hwp-dropzone');
+    if (hwpzone) {
+        hwpzone.addEventListener('click', function(){ document.getElementById('hwp-file').click(); });
+        hwpzone.addEventListener('dragover', function(e){ e.preventDefault(); hwpzone.classList.add('dragover'); });
+        hwpzone.addEventListener('dragleave', function(){ hwpzone.classList.remove('dragover'); });
+        hwpzone.addEventListener('drop', function(e){
+            e.preventDefault(); hwpzone.classList.remove('dragover');
+            var f = e.dataTransfer.files[0];
+            if (f && /\.hwpx?$/i.test(f.name)) handleHWP(f);
+            else alert('HWP/HWPX 파일만 가능합니다.');
+        });
+        document.getElementById('hwp-file').addEventListener('change', function(e){
+            if (e.target.files[0]) handleHWP(e.target.files[0]);
+        });
+    }
 });
+
+// HWP 처리 — 서버에 보내서 텍스트 + 임베디드 이미지 추출
+function handleHWP(file) {
+    var preview = document.getElementById('hwp-preview');
+    var status = document.getElementById('hwp-status');
+    var nameEl = document.querySelector('#hwp-preview .hwp-name');
+    nameEl.textContent = file.name + ' (' + (file.size/1024/1024).toFixed(1) + 'MB)';
+    preview.style.display = 'block';
+    status.innerHTML = '⏳ HWP 분석 중... (텍스트 + 사진 추출)';
+    var fd = new FormData();
+    fd.append('action','ktai_extract_hwp');
+    fd.append('nonce', ktai_ajax.nonce);
+    fd.append('hwp', file);
+    jQuery.ajax({
+        url: ktai_ajax.ajax_url, type:'POST', data: fd,
+        processData:false, contentType:false, timeout: 90000,
+        success: function(r){
+            if (!r.success) { status.innerHTML = '❌ ' + (r.data.message || '추출 실패'); return; }
+            // 본문 텍스트 자동 입력
+            document.getElementById('press-release-text').value = r.data.text;
+            jQuery('.ktai-tab').removeClass('active');
+            jQuery('.ktai-tab[data-tab="text"]').addClass('active');
+            jQuery('.ktai-tab-content').removeClass('active');
+            jQuery('#tab-text').addClass('active');
+            // 사진 자동 채움
+            window.ktaiHwpImages = r.data.images || [];
+            var imgInfo = '';
+            if (r.data.images && r.data.images.length) {
+                imgInfo = '<br>🖼 사진 ' + r.data.images.length + '장 자동 추출 — 기사 생성 후 본문 사진 슬롯에 자동 채워집니다.';
+                imgInfo += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">';
+                r.data.images.forEach(function(im){
+                    imgInfo += '<img src="'+im.preview+'" style="height:60px;border:1px solid #ddd;border-radius:4px;">';
+                });
+                imgInfo += '</div>';
+            }
+            status.innerHTML = '✅ 추출 완료 — 본문 ' + r.data.text_length + '자' + imgInfo;
+        },
+        error: function(){ status.innerHTML = '❌ 서버 통신 실패'; }
+    });
+}
+function ktaiRemoveHWP() {
+    document.getElementById('hwp-file').value = '';
+    document.getElementById('hwp-preview').style.display = 'none';
+    window.ktaiHwpImages = null;
+}
 
 // PDF 처리
 function handlePDF(file) {
@@ -156,7 +218,15 @@ function ktaiGenerate() {
                 jQuery('#result-html-preview').html(response.data.html);
                 jQuery('#result-html-code').val(response.data.html);
                 jQuery('#output-result').show();
-                
+
+                // META 저장 + 화면 표시
+                var m = response.data.meta || {};
+                window.ktaiLastMeta = m;
+                jQuery('#meta-section').text(m.section || '-');
+                jQuery('#meta-section2').text(m.section2 || '(미지정)');
+                jQuery('#meta-stitle').text(m.stitle || '-');
+                jQuery('#meta-keywords').text(m.keywords || '-');
+
                 // 크레딧 업데이트
                 jQuery('#credit-count').text(response.data.remaining_credits);
             } else {

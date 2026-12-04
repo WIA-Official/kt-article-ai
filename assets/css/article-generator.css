@@ -160,7 +160,13 @@
 
 .dropzone-icon {
     font-size: 48px;
-    margin-bottom: 15px;
+    line-height: 1;
+    margin-bottom: 18px;
+    display: block;
+}
+.ktai-dropzone p {
+    margin-top: 0;
+    line-height: 1.6;
 }
 
 #pdf-preview {
@@ -342,7 +348,13 @@
 
 .empty-icon {
     font-size: 64px;
-    margin-bottom: 20px;
+    margin-bottom: 40px;
+    display: block;
+}
+
+#output-empty p {
+    margin-top: 30px;
+    display: block;
 }
 
 /* 모달 */
@@ -362,10 +374,21 @@
 .ktai-modal-content {
     background: white;
     border-radius: 16px;
-    width: 90%;
-    max-width: 600px;
-    overflow: hidden;
+    width: 92%;
+    max-width: 880px;
+    max-height: 90vh;
+    overflow-y: auto;
 }
+.ktai-modal-body { padding: 28px 32px; }
+.ktai-plans { gap: 18px; }
+.ktai-plan {
+    padding: 22px 18px;
+    min-height: 180px;
+}
+.ktai-plan .plan-name { font-size: 18px; font-weight: 700; }
+.ktai-plan .plan-price { font-size: 26px; font-weight: 800; margin: 8px 0; }
+.ktai-plan .plan-credits { font-size: 14px; color: #444; }
+.ktai-plan .plan-per { font-size: 12px; color: #888; margin-top: 6px; }
 
 .ktai-modal-header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -484,3 +507,69 @@
         text-align: center;
     }
 }
+
+/* ---- 반응형 보강 (2026-10-09): 1024~1280px 노트북 ---- */
+.ktai-header-info { flex-wrap: wrap; gap: 12px 20px; }
+.ktai-header-info .ktai-credit-display { flex-wrap: wrap; gap: 6px 10px; flex: 0 1 auto; }
+.ktai-header-info .ktai-credit-display > * { white-space: nowrap; }
+.ktai-header-info .buy-credits-btn { margin-left: 5px; }
+.ktai-header-info .ktai-header-notice { flex: 1 1 320px; min-width: 0; margin: 0 !important; }
+.ktai-header-info .ktai-blog-name { flex: 0 1 auto; margin-left: auto; }
+.ktai-main-container > * { min-width: 0; }
+@media (max-width: 1400px) {
+    .ktai-wrap .ktai-main-container { grid-template-columns: 1fr; }
+}
+/* 같은 화면에 붙는 송출 의뢰 목록(다른 플러그인 마크업) 표: 이 화면에서만 적용.
+   열: 1체크 2# 3채널 4회사 5패키지 6카테고리 7주문번호 8담당자 9상태 10접수 11작업 */
+.ktai-wrap ~ .wia-kkp form {
+    overflow-x: auto; max-width: 100%;
+    background:
+        linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) 0 0 / 40px 100% no-repeat local,
+        linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) 100% 0 / 40px 100% no-repeat local,
+        linear-gradient(to right, rgba(0,0,0,.18), rgba(0,0,0,0)) 0 0 / 12px 100% no-repeat scroll,
+        linear-gradient(to left, rgba(0,0,0,.18), rgba(0,0,0,0)) 100% 0 / 12px 100% no-repeat scroll;
+}
+.ktai-wrap ~ .wia-kkp table.widefat { table-layout: auto; width: 100%; min-width: 1040px; }
+.ktai-wrap ~ .wia-kkp table.widefat th, .ktai-wrap ~ .wia-kkp table.widefat td { padding-left: 6px; padding-right: 6px; }
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(2), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(2),
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(5), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(5),
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(9), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(9),
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(10), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(10) { white-space: nowrap; }
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(4), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(4) { min-width: 100px; }
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(6), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(6) { min-width: 80px; }
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(7), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(7) { min-width: 150px; white-space: nowrap; }
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(8), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(8) { min-width: 170px; overflow-wrap: anywhere; }
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(11), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(11) { min-width: 130px; }
+@media (min-width: 1200px) {
+    /* 노트북 기준 폭: 스크롤 없이 한 화면에 들어오도록 주문번호는 줄바꿈 허용 */
+    .ktai-wrap ~ .wia-kkp table.widefat th:nth-child(7), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(7) { white-space: normal; min-width: 130px; overflow-wrap: anywhere; }
+    .ktai-wrap ~ .wia-kkp table.widefat th:nth-child(8), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(8) { min-width: 140px; }
+    .ktai-wrap ~ .wia-kkp table.widefat { min-width: 0; }
+}
+.ktai-wrap ~ .wia-kkp table.widefat th:nth-child(2), .ktai-wrap ~ .wia-kkp table.widefat td:nth-child(2) { min-width: 44px; }
+
+/* ---- 반응형 2차 (2026-10-09): 넓은 화면 정렬 + 폰 폭 ---- */
+/* 넓은 화면: 아래 송출 섹션(전체 폭·왼쪽 정렬)과 왼쪽 가장자리를 맞춘다 */
+@media (min-width: 1401px) {
+    .ktai-wrap { max-width: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 20px; }
+}
+.ktai-cat-grid > select { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; }
+@media (max-width: 600px) {
+    .ktai-cat-grid { grid-template-columns: 1fr !important; }
+    .ktai-wrap { padding-left: 0; padding-right: 0; }
+    .ktai-input-tabs { flex-wrap: wrap; }
+    .ktai-input-tabs .ktai-tab { padding: 8px 12px; white-space: nowrap; }
+    .ktai-card-header { flex-wrap: wrap; gap: 8px; }
+    .ktai-card-body { padding: 14px; }
+}
+@media (max-width: 600px) {
+    .ktai-header-info .ktai-header-notice { flex: 0 0 auto; width: 100%; box-sizing: border-box; }
+    .ktai-header-info .ktai-blog-name { margin-left: 0; }
+}
+/* 크레딧 관리 표: 좁은 폭에서 열이 눌리지 않게 가로 스크롤 */
+@media (max-width: 600px) {
+    .wrap > table.widefat { display: block; overflow-x: auto; max-width: 100%; }
+    .wrap > table.widefat th { white-space: nowrap; }
+}
+.ktai-credit-status .ktai-scroll { overflow-x: auto; max-width: 100%; }
+.ktai-credit-status .ktai-scroll table { min-width: 460px; }
