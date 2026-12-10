@@ -48,6 +48,8 @@ function ktai_ba_env() {
 /** 본사 업로드 주소 → 서버 파일 경로 */
 function ktai_ba_local($url) {
     $p = preg_replace('#^https?://(www\.)?thekoreantoday\.com/wp-content/uploads/#', '/var/www/html/wp-content/uploads/', (string) $url);
+    // 2026-12-10 본사 생성기(KT_Gen_Brand)는 상장을 www.thekorean.today 에 만든다 — 이 길을 몰라 「상장 이미지(front/back)가 없음」으로 송출이 멈췄다(#886)
+    if ($p === (string) $url) $p = preg_replace('#^https?://(www\.)?thekorean\.today/wp-content/uploads/#', '/var/www/koreantoday/wp-content/uploads/', (string) $url);
     return ($p !== $url && is_readable($p)) ? $p : '';
 }
 
