@@ -112,6 +112,13 @@ function ktai_brand_awards_page() {
                                 $ico = $ico_map[$doc['ext']] ?? '📎';
                                 echo '<br><a href="' . esc_url($doc['url']) . '" target="_blank" download style="font-size:11px;color:#3b82f6;text-decoration:none;" title="' . esc_attr($doc['name']) . '">' . $ico . ' 보도자료 ↓</a>';
                             }
+                            // 2026-12-10 신청자가 올린 기사 사진 — 송출 때 본문에 자동으로 들어간다
+                            $kt_ph = array_values(array_filter((array) ($details['press']['photos'] ?? array()), function ($x) { return !empty($x['url']); }));
+                            if ($kt_ph) {
+                                echo '<br><span style="font-size:11px;color:#047857;">🖼 사진 ' . count($kt_ph) . '장:';
+                                foreach ($kt_ph as $kt_i => $kt_x) echo ' <a href="' . esc_url($kt_x['url']) . '" target="_blank" rel="noopener" style="color:#3b82f6;text-decoration:none;">' . ($kt_i + 1) . '</a>';
+                                echo '</span>';
+                            }
                             ?>
                         </td>
                         <td><?php echo $lang; ?></td>

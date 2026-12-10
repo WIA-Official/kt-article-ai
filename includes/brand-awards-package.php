@@ -53,6 +53,23 @@ function ktai_ba_local($url) {
     return ($p !== $url && is_readable($p)) ? $p : '';
 }
 
+/** 2026-12-10 신청자 사진 → 올릴 사본(가로 최대 1600 JPEG, 휴대폰 사진 돌아감 바로잡기). 업로드 폴더 안 그림만. 실패면 '' */
+function ktai_ba_photo_copy($file, $app_id, $i) {
+    $up = wp_upload_dir(); $base = realpath($up['basedir']); $real = $file !== '' ? realpath($file) : false;
+    if (!$base || !$real || strpos($real, $base . '/') !== 0 || !is_readable($real) || filesize($real) > 12 * 1024 * 1024) return '';
+    $im = @imagecreatefromstring((string) file_get_contents($real)); if (!$im) return '';
+    if (function_exists('exif_read_data') && @exif_imagetype($real) === IMAGETYPE_JPEG) {
+        $o = (int) ((@exif_read_data($real))['Orientation'] ?? 1);
+        if ($o === 3) $im = imagerotate($im, 180, 0); elseif ($o === 6) $im = imagerotate($im, -90, 0); elseif ($o === 8) $im = imagerotate($im, 90, 0);
+    }
+    $w = imagesx($im); $h = imagesy($im); $nw = min(1600, $w); $nh = (int) round($h * $nw / max(1, $w));
+    $out = imagecreatetruecolor($nw, $nh); imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+    imagecopyresampled($out, $im, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    $dst = sys_get_temp_dir() . '/kt-ba-photo-' . (int) $app_id . '-' . (int) $i . '-' . time() . '.jpg';
+    $ok = imagejpeg($out, $dst, 86); imagedestroy($im); imagedestroy($out);
+    return ($ok && filesize($dst) > 1000) ? $dst : '';
+}
+
 function ktai_ba_api($method, $path, $token, $fields, $file = null) {
     $e = ktai_ba_env();
     $ch = curl_init(rtrim($e['KTAWARD_API'] ?? '', '/') . $path);
@@ -147,6 +164,14 @@ function ktai_ba_package_run($app_id, $job, $dry = false) {
     if (count($files) < 2) return new WP_Error('certs', '상장 이미지(front/back)가 없음 — 신청 접수 화면에서 상장을 먼저 만들어 주세요');
     foreach (array('_back', '_front') as $s) { $p = ktai_ba_local($ba[$award . ' [EN]' . $s] ?? ''); if ($p) $files[] = array($p, '[코리안투데이] ' . $brand . ', ' . $year . ' ' . $A['short'] . ' 영문' . $capk[$s] . $credit, 'cert_en'); }
 
+    // ②-2 신청자가 올린 기사 사진(2026-12-10 형) — 최대 5장, 가로 1600 JPEG 사본으로 올리고(원본은 그대로), 설명은 「사진 설명」 칸의 같은 줄
+    $pnotes = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) ($d['press']['photo_notes'] ?? '')))));
+    $pfrom = trim((string) ($d['company'] ?? '')) ?: $brand;
+    foreach (array_slice((array) ($d['press']['photos'] ?? array()), 0, 5) as $pi => $ph) {
+        $pp = ktai_ba_photo_copy((string) ($ph['file'] ?? ''), (int) $app_id, (int) $pi);
+        if ($pp) $files[] = array($pp, '[코리안투데이] ' . (isset($pnotes[$pi]) ? mb_substr($pnotes[$pi], 0, 80) : $brand) . ' (사진 제공: ' . $pfrom . ')', 'photo');
+    }
+
     // ③ 상패(55만 원 이상)
     $plaque = !$is_ai && (int) ($d['award_unit_price'] ?? $app->amount) >= KTAI_BA_PLAQUE_MIN;   // AI 확인·인증은 상패가 없다
     if ($plaque) {
@@ -170,7 +195,7 @@ function ktai_ba_package_run($app_id, $job, $dry = false) {
     $up = array();
     foreach ($files as $f) {
         // 상장·상패·엠블럼은 글씨 보호로 워터마크 없음(3). 2026-11-02 형: 메인사진 표지만 오른쪽 아래 로고(2·southeast) — 다른 기사 썸네일과 같게
-        $r = ktai_ba_api('POST', '/images', $token, $f[2] === 'cover' ? array('desc' => $f[1], 'watermark' => '2', 'img_po' => 'southeast') : array('desc' => $f[1], 'watermark' => '3'), $f[0]);
+        $r = ktai_ba_api('POST', '/images', $token, in_array($f[2], array('cover', 'photo'), true) ? array('desc' => $f[1], 'watermark' => '2', 'img_po' => 'southeast') : array('desc' => $f[1], 'watermark' => '3'), $f[0]);
         if (is_wp_error($r)) return $r;
         $up[] = array('id' => (int) $r['id'], 'url' => (string) $r['url'], 'caption' => $f[1], 'kind' => $f[2]);
     }
@@ -185,7 +210,7 @@ function ktai_ba_package_run($app_id, $job, $dry = false) {
             array_filter(array_map(function ($a) { return !empty($a['ok']) ? (string) ($a['url'] ?? '') : ''; }, (array) ($d['hw']['articles'] ?? array()))),
             array_filter(array_map(function ($m) { return !empty($m['on']) ? (string) ($m['url'] ?? '') : ''; }, (array) ($d['hw']['more'] ?? array())))))), 0, 6))));
     if (is_wp_error($r)) return $r;
-    foreach ($files as $f) if ($f[2] === 'plaque' || $f[2] === 'cover') @unlink($f[0]);
+    foreach ($files as $f) if (in_array($f[2], array('plaque', 'cover', 'photo'), true)) @unlink($f[0]);
     return array('post_id' => (int) $r['id'], 'uid' => (int) ($r['uid'] ?? 0), 'preview' => (string) ($r['preview'] ?? ''), 'duplicate' => !empty($r['duplicate']), 'plaque' => $plaque, 'images' => count($up));
 }
 
