@@ -146,6 +146,10 @@ function ktai_ba_package_run($app_id, $job, $dry = false) {
     $date = substr((string) ($d['award_issue_date'] ?? ($app->payment_date ?: current_time('mysql'))), 0, 10);
     $year = (string) kia_year($d, $date);
     if ($A['key'] === 'INNOVATION') $A['emblem'] = kia_asset_file('ribon', (int)$year);
+    elseif (empty($A['ai']) && (int) $year > 2026) {   // 2026-12-24 원본 리본 그림엔 2026 이 박혀 있다 — 수상 연도 그림으로(메일 엠블럼 ZIP 과 같은 곳). 못 만들면 옛 연도로 내보내지 않고 멈춘다
+        try { require_once '/var/local/kt-year/config.php'; if (kt_year_on()) $A['emblem'] = kt_year_asset_path(basename($A['emblem']), (int) $year); }
+        catch (Throwable $e) { return new WP_Error('emblem', $year . '년 엠블럼을 만들지 못함: ' . $e->getMessage()); }
+    }
     $is_ai = !empty($A['ai']);
     $credit = $is_ai ? '© KAITRUST AI 인증 심의위원회' : '© ' . $award . ' 심의위원회';
     $cap = '[코리안투데이] ' . $brand . ', ' . $year . ' ' . $A['short'] . ' 수상 이미지 ' . $credit;
@@ -211,7 +215,7 @@ function ktai_ba_package_run($app_id, $job, $dry = false) {
             array_filter(array_map(function ($m) { return !empty($m['on']) ? (string) ($m['url'] ?? '') : ''; }, (array) ($d['hw']['more'] ?? array())))))), 0, 6))));
     if (is_wp_error($r)) return $r;
     foreach ($files as $f) if (in_array($f[2], array('plaque', 'cover', 'photo'), true)) @unlink($f[0]);
-    return array('post_id' => (int) $r['id'], 'uid' => (int) ($r['uid'] ?? 0), 'preview' => (string) ($r['preview'] ?? ''), 'duplicate' => !empty($r['duplicate']), 'plaque' => $plaque, 'images' => count($up));
+    return array('post_id' => (int) $r['id'], 'uid' => (int) ($r['uid'] ?? 0), 'preview' => (string) ($r['preview'] ?? ''), 'review' => (string) ($r['review'] ?? ''), 'duplicate' => !empty($r['duplicate']), 'plaque' => $plaque, 'images' => count($up));
 }
 
 /** 워커에서: 대기열 처리 */
@@ -243,6 +247,7 @@ function ktai_ba_package_process_queue($limit = 2, $log = null) {
         $d['ktai_article']['publish']['status'] = 'done';
         $d['ktai_article']['publish']['finished_at'] = current_time('mysql');
         $d['ktai_article']['publish']['post_id'] = $res['post_id'];
+        $d['ktai_article']['publish']['review_url'] = $res['review'] ?? '';   // 2026-12-24 로그인 없이 보는 검토 링크 — 크몽 안내 메시지에 저절로 들어간다
         $d['ktai_article']['post_url'] = $hold;
         $d['ktai_article']['published_at'] = current_time('mysql');
         unset($d['ktai_article']['draft']);
