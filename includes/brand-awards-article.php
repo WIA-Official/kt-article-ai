@@ -66,7 +66,7 @@ function ktai_brand_awards_page() {
         <h1>🏆 브랜드 대상 기사 자동 생성</h1>
         <p style="background:#fef3c7;border-left:4px solid #f59e0b;padding:12px 16px;margin:16px 0;border-radius:4px;">
             결제 완료된 브랜드 대상 신청건을 AI 기사로 자동 변환 후 코리안투데이에 송출합니다.
-            <br>카테고리: <code>sc296:WIA</code> → 서브: <code>코리안 브랜드 대상 / 최고 경영인 대상 / 소비자 만족도 대상</code>
+            <br>카테고리: <code>sc296:WIA</code> → 서브: <code>코리안 브랜드 대상 / 최고 경영인 대상 / 소비자 만족도 대상 / 코리안 혁신 대상</code>
         </p>
 
         <p class="ktai-scroll-hint">↔ 화면이 좁아 표가 옆으로 더 있습니다 — 좌우로 밀면 <b>기사상태 · 송출 현황 · 작업</b> 열이 보입니다.</p>
@@ -263,6 +263,7 @@ function ktai_brand_awards_page() {
                         <option value="코리안 브랜드 대상">코리안 브랜드 대상</option>
                         <option value="최고 경영인 대상">최고 경영인 대상</option>
                         <option value="소비자 만족도 대상">소비자 만족도 대상</option>
+                        <option value="코리안 혁신 대상">코리안 혁신 대상</option>
                         <option value="AI 기술 제품 확인">AI 기술 제품 확인 (AI 인증 섹션)</option>
                         <option value="AI 전문기업 확인">AI 전문기업 확인 (AI 인증 섹션)</option>
                         <option value="AI 사업 인증">AI 사업 인증 (AI 인증 섹션)</option>
@@ -782,6 +783,9 @@ function ktai_ba_publish_core($app_id, $job, $o = array()) {
         if ($cs === 'queued' || $cs === 'running') return ktai_ba_res(false, 'generating', '초안을 다시 만드는 중이에요. 다 만든 뒤 송출해 주세요.');
         if (empty($a['draft'])) return ktai_ba_res(false, 'no_draft', '송출할 초안이 없어요(이미 송출됐을 수 있어요). 목록을 새로 보세요.');
         if (null !== $o['rev'] && !hash_equals(ktai_ba_draft_rev($a['draft']), (string) $o['rev'])) return ktai_ba_res(false, 'rev', '그사이 초안이 바뀌었어요. 초안을 다시 열어 확인한 뒤 송출해 주세요.');
+        // 2026-12-24 화면 목록에 없는 시상이면 빈칸으로 넘어와 워커가 세 번 헛돌고 실패했다(#891) → 비었으면 초안의 값, 모르는 이름이면 여기서 바로 알린다
+        if (trim((string) ($job['section2'] ?? '')) === '') $job['section2'] = (string) ($a['draft']['section2'] ?? '');
+        if (!isset(KTAI_BA_AWARDS[$job['section2']])) return ktai_ba_res(false, 'award', '서브 카테고리를 골라 주세요. (모르는 시상 이름: ' . ($job['section2'] !== '' ? $job['section2'] : '빈칸') . ')');
         if (!empty($o['actor'])) $job['hq_actor'] = (int) $o['actor'];
         $q = ktai_ba_package_enqueue($app_id, $job);
         if (is_wp_error($q)) return ktai_ba_res(false, 'failed', $q->get_error_message());

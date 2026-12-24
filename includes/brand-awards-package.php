@@ -162,7 +162,7 @@ function ktai_ba_package_run($app_id, $job, $dry = false) {
     $capk = $is_ai ? array('_back' => ' 증서 ', '_front' => ' 기념 카드 ') : array('_back' => ' 대상 상장 ', '_front' => ' 대상 수상 기념 카드 ');   // 2026-11-04 형: 「수상 이미지」만으론 무엇인지 몰라 사진 점검 참고 → 상장/기념 카드로 구분
     foreach (array('_back', '_front') as $s) { $p = ktai_ba_local($pick($s)); if ($p) $files[] = array($p, '[코리안투데이] ' . $brand . ', ' . $year . ' ' . $A['short'] . $capk[$s] . $credit, 'cert'); }
     if (count($files) < 2) return new WP_Error('certs', '상장 이미지(front/back)가 없음 — 신청 접수 화면에서 상장을 먼저 만들어 주세요');
-    foreach (array('_back', '_front') as $s) { $p = ktai_ba_local($ba[$award . ' [EN]' . $s] ?? ''); if ($p) $files[] = array($p, '[코리안투데이] ' . $brand . ', ' . $year . ' ' . $A['short'] . ' 영문' . $capk[$s] . $credit, 'cert_en'); }
+    foreach (array('_back', '_front') as $s) { $p = ktai_ba_local($ba[$award . ' [EN]' . $s] ?? ''); if ($p) $files[] = array($p, '[코리안투데이] ' . $brand . ', ' . $year . ' ' . $A['short'] . ($is_ai ? ' 영문' . $capk[$s] : ('_back' === $s ? ' 대상 영문 상장 ' : ' 대상 영문 수상 기념 카드 ')) . $credit, 'cert_en'); }   // 2026-12-24 「코리안 혁신 영문 대상 상장」 → 「코리안 혁신 대상 영문 상장」
 
     // ②-2 신청자가 올린 기사 사진(2026-12-10 형) — 최대 5장, 가로 1600 JPEG 사본으로 올리고(원본은 그대로), 설명은 「사진 설명」 칸의 같은 줄
     $pnotes = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) ($d['press']['photo_notes'] ?? '')))));
